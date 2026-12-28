@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аналитика сделок — Битрикс24</title>
+<link rel="icon" href="/_gw/icon">
+<style>
+  :root {
+    --ink: #191612; --ink-2: #4a4339; --muted: #8b8175; --paper: #f4efe6;
+    --paper-2: #ebe4d7; --rule: #d8cfbe; --accent: #a8452f; --olive: #5c7a3d; --slate: #3f5b6b;
+    --display: "Palatino Linotype", "Book Antiqua", Palatino, "Times New Roman", serif;
+    --body: "Candara", "Optima", "Segoe UI", sans-serif;
+    --mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); font-family: var(--body); font-size: 15px;
+    background:
+      radial-gradient(1200px 600px at 90% -10%, rgba(168,69,47,.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, rgba(63,91,107,.08), transparent 55%),
+      var(--paper);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 28px 70px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 22px; flex-wrap: wrap;
+    border-bottom: 2px solid var(--ink); padding-bottom: 20px; margin-bottom: 20px; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 4vw, 46px); line-height: 1.05; margin: 0; letter-spacing: -.015em; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .stamp { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; line-height: 1.7; }
+  .stamp b { color: var(--ink-2); font-weight: 600; }
+  .actions { display: flex; gap: 10px; margin-top: 10px; justify-content: flex-end; }
+  button {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 9px 14px; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  .periodbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 1px solid var(--rule);
+    background: rgba(255,255,255,.35); padding: 10px 12px; margin-bottom: 20px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button { background: transparent; color: var(--ink-2); border: 1px solid var(--rule); padding: 6px 10px; font-size: 10px; }
+  .presets button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .range { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .range label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .range input[type=date] { font-family: var(--mono); font-size: 11px; border: 1px solid var(--rule);
+    background: var(--paper); color: var(--ink); padding: 6px 8px; }
+  .period-label { font-family: var(--mono); font-size: 11px; color: var(--accent); width: 100%; }
+  .notice { border-left: 3px solid var(--accent); background: rgba(168,69,47,.06); padding: 10px 14px; font-size: 13px; margin-bottom: 20px; display: none; }
+  .notice.show { display: block; }
+  .notice.soft { border-left-color: var(--slate); background: rgba(63,91,107,.07); }
+  .badge { display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+    text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); padding: 2px 7px; margin-left: 8px; vertical-align: middle; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule);
+    border: 1px solid var(--rule); margin-bottom: 34px; }
+  .kpi { background: var(--paper); padding: 16px 16px 14px; }
+  .kpi .l { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kpi .n { font-family: var(--mono); font-size: 22px; margin-top: 7px; letter-spacing: -.02em; }
+  .kpi .s { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .kpi.hot .n { color: var(--accent); }
+  .kpi.good .n { color: var(--olive); }
+  .dealcard { border: 1px solid var(--ink); background: rgba(255,255,255,.4); padding: 18px 20px; margin-bottom: 30px; display: none; }
+  .dealcard.show { display: block; }
+  .dealcard h3 { font-family: var(--display); font-weight: 400; font-size: 21px; margin: 0 0 4px; }
+  .dealcard .sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+  .dealcard .row { display: flex; gap: 34px; flex-wrap: wrap; }
+  .dealcard .f { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .dealcard .v { font-size: 16px; margin-top: 4px; }
+  .dealcard a { color: var(--accent); }
+  section { margin-bottom: 40px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 7px; margin-bottom: 16px; }
+  .sec-head h2 { font-family: var(--display); font-weight: 400; font-size: 21px; margin: 0; }
+  .sec-head .no { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .sec-head .hint { margin-left: auto; font-size: 12px; color: var(--muted); max-width: 46%; text-align: right; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+  svg .lab { font-family: var(--body); font-size: 13px; fill: var(--ink-2); }
+  svg .v { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+  svg .muted { fill: var(--muted); }
+  svg .small { font-size: 11px; }
+  svg .axis { stroke: var(--rule); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+  th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); text-align: left; border-bottom: 1px solid var(--rule); padding: 7px 8px; }
+  td { padding: 8px; border-bottom: 1px solid var(--paper-2); }
+  td.num { font-family: var(--mono); text-align: right; }
+  tr.won td:first-child { border-left: 2px solid var(--olive); }
+  tr.lost td:first-child { border-left: 2px solid var(--accent); }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .skeleton { color: var(--muted); font-family: var(--mono); font-size: 12px; padding: 26px 0; }
+  footer { border-top: 1px solid var(--rule); padding-top: 14px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Битрикс24 · CRM · сделки</p>
+      <h1>Аналитика <em>сделок</em><br>и разбор воронки</h1>
+    </div>
+    <div>
+      <div class="stamp" id="stamp">данные загружаются…</div>
+      <div class="actions">
+        <button id="download" disabled>Записка в PDF</button>
+        <button class="ghost" id="reload">Обновить</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="periodbar">
+    <div class="presets" id="presets">
+      <button data-preset="7">7 дней</button>
+      <button data-preset="30">30 дней</button>
+      <button data-preset="90">90 дней</button>
+      <button data-preset="month">Текущий месяц</button>
+      <button data-preset="quarter">Квартал</button>
+    </div>
+    <div class="range">
+      <label for="from">с</label><input type="date" id="from">
+      <label for="to">по</label><input type="date" id="to">
+      <button class="ghost" id="apply">Показать</button>
+    </div>
+    <div class="period-label" id="periodLabel"></div>
+  </div>
+
+  <div class="notice" id="notice"></div>
+
+  <div class="dealcard" id="dealcard"></div>
+
+  <div class="kpis" id="kpis"><div class="kpi"><div class="l">Загрузка</div><div class="n">…</div></div></div>
+  <div id="content"><p class="skeleton">Ждём первый снимок с портала за выбранный период. Портал отвечает медленно — страница обновится сама.</p></div>
+
+  <footer>
+    <span>Источник: Битрикс24 REST · /deals, /deals/aggregate, /statuses</span>
+    <span id="period"></span>
+  </footer>
+</div>
+
+<script>
+const fmtNum = (v) => new Intl.NumberFormat("ru-RU").format(Math.round(v || 0));
+const fmtMoney = (v) => {
+  const n = Math.round(v || 0);
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " млн";
+  if (Math.abs(n) >= 1e4) return Math.round(n / 1e3) + " тыс.";
+  return fmtNum(n);
+};
+const fmtPct = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ",") + "%");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (v) => fmtMoney(v) + " ₽";
+const dateOnly = (v) => (v ? String(v).slice(0, 10) : "—");
+
+const W = 680;
+function hbar(items, { labelWidth = 170, peak } = {}) {
+  const max = peak ?? Math.max(...items.map((i) => i.value), 1);
+  let y = 0;
+  const rows = items.map((item) => {
+    const w = Math.max(2, ((W - labelWidth - 130) * item.value) / max);
+    const row =
+      `<g><text x="0" y="${y + 17}" class="lab">${esc(item.label)}</text>` +
+      `<rect x="${labelWidth}" y="${y}" width="${w}" height="22" rx="3" fill="${item.color || "#3f5b6b"}"/>` +
+      `<text x="${labelWidth + w + 9}" y="${y + 16}" class="v">${esc(item.note || money(item.value))}</text></g>`;
+    y += 32;
+    return row;
+  });
+  return `<svg viewBox="0 0 ${W} ${y}" class="chart">${rows.join("")}</svg>`;
+}
+
+function groupedBars(series) {
+  const height = 190, base = 230, slot = W / series.length, bar = Math.min(44, slot / 3.2);
+  const peak = Math.max(...series.flatMap((s) => [s.won, s.lost]), 1);
+  const rows = series.map((item, index) => {
+    const center = slot * index + slot / 2;
+    const hw = (height * item.won) / peak, hl = (height * item.lost) / peak;
+    return `<rect x="${center - bar - 4}" y="${base - hw}" width="${bar}" height="${hw}" rx="2" fill="#5c7a3d"/>` +
+      `<rect x="${center + 4}" y="${base - hl}" width="${bar}" height="${hl}" rx="2" fill="#a8452f"/>` +
+      `<text x="${center}" y="${base + 18}" class="lab small" text-anchor="middle">${esc(item.label)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} 270" class="chart"><line x1="30" y1="${base}" x2="${W - 10}" y2="${base}" class="axis"/>${rows.join("")}</svg>`;
+}
+
+// ---- период ----
+
+const state = { from: "", to: "", preset: "30" };
+
+const isoLocal = (date) => {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
+const todayIso = () => isoLocal(new Date());
+const shiftDays = (iso, days) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return isoLocal(new Date(y, m - 1, d + days));
+};
+
+function presetRange(name) {
+  const today = todayIso();
+  if (name === "7") return { from: shiftDays(today, -6), to: today };
+  if (name === "90") return { from: shiftDays(today, -89), to: today };
+  if (name === "month") {
+    const [y, m] = today.split("-").map(Number);
+    return { from: isoLocal(new Date(y, m - 1, 1)), to: today };
+  }
+  if (name === "quarter") {
+    const [y, m] = today.split("-").map(Number);
+    const startMonth = Math.floor((m - 1) / 3) * 3 + 1;
+    return { from: isoLocal(new Date(y, startMonth - 1, 1)), to: today };
+  }
+  return { from: shiftDays(today, -29), to: today };
+}
+
+function setPeriod(from, to, preset, { reload = true } = {}) {
+  state.from = from;
+  state.to = to;
+  state.preset = preset;
+  document.getElementById("from").value = from;
+  document.getElementById("to").value = to;
+  document.querySelectorAll("#presets button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.preset === preset);
+  });
+  document.getElementById("periodLabel").textContent = `Период: ${from} — ${to} (последний день включительно)`;
+  const params = new URLSearchParams(location.search);
+  params.set("from", from);
+  params.set("to", to);
+  history.replaceState(null, "", `${location.pathname}?${params.toString()}`);
+  if (reload) load();
+}
+
+function placementDealId() {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("placement_options") || params.get("PLACEMENT_OPTIONS");
+  if (raw) {
+    try {
+      const options = JSON.parse(raw);
+      const id = Number(options?.dealId ?? options?.DEAL_ID ?? options?.deal_id);
+      if (Number.isInteger(id) && id > 0) return id;
+    } catch {
+      // невалидный JSON встройки не должен ломать страницу
+    }
+  }
+  const direct = Number(params.get("dealId"));
+  return Number.isInteger(direct) && direct > 0 ? direct : null;
+}
+
+// ---- отрисовка ----
+
+function renderRecent(rows, meta) {
+  const host = document.getElementById("recent");
+  if (!host) return;
+  if (!rows || !rows.length) {
+    host.innerHTML = '<p class="skeleton">За выбранный период сделок нет.</p>';
+    return;
+  }
+  host.innerHTML = `<table><thead><tr><th>Сделка</th><th>Сумма</th><th>Стадия</th><th>Ответственный</th><th>Создана</th></tr></thead><tbody>
+    ${rows.map((deal) => {
+      const link = deal.url
+        ? `<a href="${esc(deal.url)}" target="_blank" rel="noopener">${esc(deal.title)}</a>`
+        : esc(deal.title);
+      const cls = deal.stageSemanticId === "S" ? "won" : deal.stageSemanticId === "F" ? "lost" : "";
+      return `<tr class="${cls}"><td>${link}<div class="skeleton" style="padding:0;font-size:10px">#${deal.id}</div></td>` +
+        `<td class="num">${money(deal.amount)}</td><td>${esc(deal.stage)}</td>` +
+        `<td>${esc(deal.assignedBy)}</td><td class="num">${esc(dateOnly(deal.createdAt))}</td></tr>`;
+    }).join("")}
+  </tbody></table>`;
+}
+
+function render(data) {
+  const { total, semantics, conversion, cycle_days: cycle, kpi } = data;
+  document.getElementById("kpis").innerHTML = [
+    { l: "Сумма открытых", n: money(kpi.open.amount), s: `${fmtNum(kpi.open.count)} в работе сейчас`, cls: "hot" },
+    { l: "Выиграно за период", n: money(kpi.won.amount), s: `${fmtNum(kpi.won.count)} сделок · по аналитической дате`, cls: "good" },
+    { l: "Средний чек · воронка", n: money(total.avg), s: `${fmtNum(total.count)} сделок периода` },
+    { l: "Средний чек · выигранные", n: money(kpi.won.avg), s: `${fmtNum(kpi.won.count)} выигранных` },
+    { l: "Объём воронки", n: money(total.amount), s: `конверсия ${fmtPct(conversion.by_count)} / ${fmtPct(conversion.by_amount)}` },
+    { l: "Цикл сделки", n: `${cycle.won_avg} дн.`, s: `медиана ${cycle.won_median} дн.` },
+  ].map((k) => `<div class="kpi ${k.cls || ""}"><div class="l">${k.l}</div><div class="n">${k.n}</div><div class="s">${k.s}</div></div>`).join("");
+
+  const months = Object.entries(data.months || {});
+  const agingOrder = ["0–30", "31–60", "61–90", "90+"];
+  const abc = data.abc_xyz || { channels: [], summary: {}, note: "" };
+
+  document.getElementById("content").innerHTML = `
+    <section>
+      <div class="sec-head"><span class="no">01</span><h2>Последние сделки</h2><span class="hint">сортировка по дате создания, до 20 строк</span></div>
+      <div id="recent"><p class="skeleton">Загружаем список сделок…</p></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">02</span><h2>Воронка по стадиям</h2></div>
+      ${hbar(data.stages.map((s) => ({ label: s.name, value: s.amount, note: `${money(s.amount)} · ${s.count} шт.`,
+        color: s.id === "WON" ? "#5c7a3d" : (s.id === "LOSE" || s.id === "APOLOGY") ? "#a8452f" : "#3f5b6b" })))}
+      <div class="legend"><span><i style="background:#3f5b6b"></i>в работе</span><span><i style="background:#5c7a3d"></i>успех</span><span><i style="background:#a8452f"></i>провал</span></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">03</span><h2>Динамика закрытий</h2><span class="hint">зелёный — выиграно, красный — провалено</span></div>
+      ${months.length ? groupedBars(months.map(([k, v]) => ({ label: k.slice(5) + "." + k.slice(0, 4), won: v.won_sum, lost: v.lost_sum }))) : '<p class="skeleton">Закрытых сделок за период нет.</p>'}
+      <table><thead><tr><th>Месяц</th><th>Выиграно, шт.</th><th>Выиграно</th><th>Провалено, шт.</th><th>Провалено</th></tr></thead><tbody>
+      ${months.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v.won_cnt}</td><td class="num">${money(v.won_sum)}</td><td class="num">${v.lost_cnt}</td><td class="num">${money(v.lost_sum)}</td></tr>`).join("")}
+      </tbody></table>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">04</span><h2>Источники</h2><span class="hint">конверсия — по закрытым сделкам источника</span></div>
+      ${hbar(data.sources.map((s) => ({ label: s.name, value: s.amount, note: `${money(s.amount)} · ${s.count} шт.` })))}
+      <table><thead><tr><th>Источник</th><th>Сделок</th><th>Сумма</th><th>Winrate</th><th>Выиграно</th></tr></thead><tbody>
+      ${data.sources.map((s) => `<tr><td>${esc(s.name)}</td><td class="num">${s.count}</td><td class="num">${money(s.amount)}</td><td class="num">${fmtPct(s.win_rate_cnt)}</td><td class="num">${money(s.won_sum)}</td></tr>`).join("")}
+      </tbody></table>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">04a</span><h2>ABC-XYZ по каналам заявок</h2>
+        <span class="hint">${esc(abc.note || "")}</span></div>
+      ${abc.channels.length ? `<table><thead><tr><th>Канал</th><th>ABC</th><th>XYZ</th><th>Вариация</th><th>Сделок</th><th>Сумма</th><th>Доля</th></tr></thead><tbody>
+      ${abc.channels.map((c) => {
+        const xyz = c.xyz ? c.xyz : '<span title="мало месяцев с продажами">мало данных</span>';
+        return `<tr><td>${esc(c.name || c.key)}</td><td class="num">${c.abc}</td><td class="num">${xyz}</td>` +
+          `<td class="num">${c.cv === null || c.cv === undefined ? "—" : fmtPct(c.cv)}</td>` +
+          `<td class="num">${c.count}</td><td class="num">${money(c.amount)}</td><td class="num">${fmtPct(c.share)}</td></tr>`;
+      }).join("")}
+      </tbody></table>
+      <div class="legend"><span>A / B / C — вклад в сумму: до 80% / до 95% / остальное</span><span>X / Y / Z — устойчивость по месяцам: вариация &lt; 33% / &lt; 66% / выше</span></div>`
+      : '<p class="skeleton">Каналы не заполнены — считать ABC-XYZ не по чему.</p>'}
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">05</span><h2>Направления и регионы</h2></div>
+      <div class="grid2">
+        <div>${hbar(data.directions.map((d) => ({ label: d.name, value: d.amount })), { labelWidth: 130 })}</div>
+        <div>${hbar(data.regions.map((r) => ({ label: r.name, value: r.amount })), { labelWidth: 130 })}</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">06</span><h2>Ответственные</h2></div>
+      <table><thead><tr><th>Менеджер</th><th>Сделок</th><th>Сумма</th><th>Средний чек</th><th>Доля</th></tr></thead><tbody>
+      ${data.managers.map((m) => `<tr><td>${esc(m.name)}</td><td class="num">${m.count}</td><td class="num">${money(m.amount)}</td><td class="num">${money(m.avg)}</td><td class="num">${fmtPct(m.share)}</td></tr>`).join("")}
+      </tbody></table>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">07</span><h2>Возраст открытых сделок</h2></div>
+      ${hbar(agingOrder.map((k) => ({ label: k === "90+" ? "более 90 дней" : k + " дней", value: data.aging[k]?.amount || 0,
+        note: `${money(data.aging[k]?.amount || 0)} · ${data.aging[k]?.count || 0} шт.`,
+        color: (k === "0–30" || k === "31–60") ? "#8a8f7a" : "#a8452f" })))}
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="no">08</span><h2>Крупнейшие потери</h2><span class="hint">${fmtPct(data.top_losses_share)} всей суммы провалов</span></div>
+      <table><thead><tr><th>Сделка</th><th>Сумма</th><th>Стадия</th><th>Закрыта</th></tr></thead><tbody>
+      ${data.top_losses.map((t) => `<tr><td>#${t.id}</td><td class="num">${money(t.amount)}</td><td>${esc(t.stage)}</td><td class="num">${esc(t.closed)}</td></tr>`).join("")}
+      </tbody></table>
+    </section>
+  `;
+
+  const meta = data.meta || {};
+  const updated = meta.updatedAt ? new Date(meta.updatedAt) : null;
+  const ownerBadge = meta.ownerFallback ? '<span class="badge">данные владельца ключа</span>' : "";
+  document.getElementById("stamp").innerHTML =
+    `<b>Данные:</b> ${updated ? updated.toLocaleString("ru-RU") : "—"}${ownerBadge}<br>` +
+    `<b>Период:</b> ${esc(meta.periodLabel || (meta.period ? `${meta.period.from} — ${meta.period.to}` : "—"))}<br>` +
+    `<b>Портал:</b> ${esc(meta.portalDomain || "—")} · <b>Сделок:</b> ${fmtNum(total.count)} · ${esc(data.currency)}`;
+  document.getElementById("period").textContent = meta.periodLabel ? `Период: ${meta.periodLabel}` : "";
+  document.getElementById("download").disabled = false;
+  document.getElementById("periodLabel").textContent =
+    `Период: ${state.from} — ${state.to} (последний день включительно)`;
+
+  const notice = document.getElementById("notice");
+  const warnings = [];
+  if (meta.ownerFallback) warnings.push("Приложение открыто без сессии сотрудника — показаны данные владельца ключа. Откройте его из Битрикс24, чтобы видеть свои сделки.");
+  if (meta.warning) warnings.push(`${meta.warning} Данные от ${updated ? updated.toLocaleString("ru-RU") : "—"}.`);
+  if (data.quality && !data.quality.kpiMatches) {
+    warnings.push(`Строки выгрузки расходятся с агрегатом${data.quality.warnings?.length ? `: ${data.quality.warnings.join("; ")}` : ""}. Срезы взяты из агрегатов.`);
+  } else if (data.quality && !data.quality.matches) {
+    warnings.push("Строки и агрегаты портала расходятся — срезы взяты из агрегатов, цикл и возраст из строк.");
+  }
+  if (data.quality && data.quality.rowsCapped) warnings.push(`Строк больше лимита выгрузки (${data.quality.maxRows}) — цикл и возраст посчитаны по части сделок.`);
+  notice.textContent = warnings.join(" ");
+  notice.className = warnings.length ? "notice show" : "notice";
+  notice.classList.toggle("soft", warnings.length === 1 && Boolean(meta.ownerFallback));
+  renderRecent((data.recent || []).map((deal) => ({ ...deal, url: deal.url || (meta.portalDomain ? `https://${meta.portalDomain}/crm/deal/details/${deal.id}/` : null) })), meta);
+
+  void loadDeal();
+}
+
+function renderDeal(deal, meta) {
+  const host = document.getElementById("dealcard");
+  if (!deal) {
+    host.className = "dealcard show";
+    host.innerHTML = `<h3>Сделка не найдена</h3><div class="sub">Портал не вернул карточку — возможно, нет прав или сделка удалена.</div>`;
+    return;
+  }
+  host.className = "dealcard show";
+  host.innerHTML = `
+    <h3>${esc(deal.title)}</h3>
+    <div class="sub">Сделка #${deal.id}${meta?.ownerFallback ? " · данные владельца ключа" : ""}</div>
+    <div class="row">
+      <div><div class="f">Сумма</div><div class="v">${money(deal.amount)}</div></div>
+      <div><div class="f">Стадия</div><div class="v">${esc(deal.stage)}</div></div>
+      <div><div class="f">Ответственный</div><div class="v">${esc(deal.assignedBy)}</div></div>
+      <div><div class="f">Создана</div><div class="v">${esc(dateOnly(deal.createdAt))}</div></div>
+      <div><div class="f">Карточка</div><div class="v">${deal.url ? `<a href="${esc(deal.url)}" target="_blank" rel="noopener">открыть в портале</a>` : "—"}</div></div>
+    </div>`;
+}
+
+async function loadDeal() {
+  const dealId = placementDealId();
+  if (!dealId) return;
+  const card = document.getElementById("dealcard");
+  if (!card.dataset.loading) {
+    card.dataset.loading = "1";
+    card.className = "dealcard show";
+    card.innerHTML = '<div class="skeleton">Загружаем карточку сделки…</div>';
+  }
+  try {
+    const res = await fetch(`/api/deal?id=${dealId}`, { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    if (res.status === 202) {
+      setTimeout(loadDeal, 4000);
+      return;
+    }
+    if (!res.ok) {
+      card.innerHTML = `<div class="skeleton">${esc(data?.error || "Не удалось загрузить карточку сделки.")}</div>`;
+      return;
+    }
+    renderDeal(data.deal, data.meta);
+  } catch {
+    card.innerHTML = '<div class="skeleton">Не удалось загрузить карточку сделки.</div>';
+  }
+}
+
+async function loadRecent() {
+  const params = new URLSearchParams({ from: state.from, to: state.to, limit: "20" });
+  try {
+    const res = await fetch(`/api/recent?${params}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderRecent(data.data || [], data.meta);
+  } catch {
+    // таблица остаётся с данными снимка
+  }
+}
+
+async function load() {
+  const notice = document.getElementById("notice");
+  const params = new URLSearchParams({ from: state.from, to: state.to });
+  try {
+    const res = await fetch(`/api/metrics?${params}`, { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    if (res.status === 202) {
+      notice.textContent = data?.error || "Данные за выбранный период загружаются.";
+      notice.className = "notice show";
+      document.getElementById("download").disabled = true;
+      setTimeout(load, 4000);
+      return;
+    }
+    if (!res.ok) {
+      notice.textContent = data?.error || `Ошибка ${res.status}`;
+      notice.className = "notice show";
+      return;
+    }
+    render(data);
+    loadRecent();
+  } catch (error) {
+    notice.textContent = "Не удалось получить данные приложения.";
+    notice.className = "notice show";
+  }
+}
+
+document.getElementById("presets").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-preset]");
+  if (!button) return;
+  const range = presetRange(button.dataset.preset);
+  setPeriod(range.from, range.to, button.dataset.preset);
+});
+
+document.getElementById("apply").addEventListener("click", () => {
+  const from = document.getElementById("from").value;
+  const to = document.getElementById("to").value;
+  if (!from || !to) {
+    const notice = document.getElementById("notice");
+    notice.textContent = "Укажите обе даты периода.";
+    notice.className = "notice show";
+    return;
+  }
+  setPeriod(from, to, "custom");
+});
+
+document.getElementById("reload").addEventListener("click", load);
+
+document.getElementById("download").addEventListener("click", async () => {
+  const button = document.getElementById("download");
+  button.disabled = true;
+  try {
+    const params = new URLSearchParams({ from: state.from, to: state.to });
+    const res = await fetch(`/api/note?${params}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      const notice = document.getElementById("notice");
+      notice.textContent = data?.error || `Не удалось собрать PDF (${res.status})`;
+      notice.className = "notice show";
+      return;
+    }
+    const blob = await res.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `Аналитическая записка ${state.from} — ${state.to}.pdf`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const from = params.get("from");
+  const to = params.get("to");
+  if (from && to) {
+    setPeriod(from, to, "custom", { reload: false });
+  } else {
+    const range = presetRange("30");
+    setPeriod(range.from, range.to, "30", { reload: false });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
